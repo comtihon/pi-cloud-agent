@@ -16,3 +16,9 @@ agents:
   pi:
     command: [pi-carrier-agent]
     cwd: /workspace
+# Agent identity for carrier's credential broker: with the chart's
+# agentIdentity.enabled the pod has a projected ServiceAccount token, and broker
+# URLs in session/new go through a loopback forwarder that sends it (read again
+# per request) as X-Carrier-Agent-Token. Unset: URLs are passed through.
+broker:
+  agent_token_file: env:ACP_PROXY_AGENT_TOKEN_FILE

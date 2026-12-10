@@ -35,6 +35,10 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default (printf "v%s" .Chart.AppVersion) }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
+            {{- if (.Values.agentIdentity).enabled }}
+              - name: ACP_PROXY_AGENT_TOKEN_FILE
+                value: /var/run/secrets/carrier/token
+            {{- end }}
             {{- range $k, $v := .Values.env }}
               - name: "{{ $k }}"
                 value: {{ $v | quote }}
@@ -90,6 +94,11 @@ spec:
               mountPath: /tmp
             - name: agent-workspace
               mountPath: /workspace
+            {{- if (.Values.agentIdentity).enabled }}
+            - name: agent-identity
+              mountPath: /var/run/secrets/carrier
+              readOnly: true
+            {{- end }}
             {{- with .Values.volumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -100,6 +109,15 @@ spec:
           emptyDir: {}
         - name: agent-workspace
           emptyDir: {}
+        {{- if (.Values.agentIdentity).enabled }}
+        - name: agent-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: {{ .Values.agentIdentity.audience | default "carrier" | quote }}
+                  expirationSeconds: {{ .Values.agentIdentity.expirationSeconds | default 600 | int }}
+                  path: token
+        {{- end }}
         {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

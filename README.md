@@ -277,6 +277,18 @@ connects to `ws://<release>:8000/acp`, sends `initialize`, `session/new` with th
 `.Values.env` is rendered as plain container env vars (`.Values.config` and `.Values.secrets` are
 also supported for static config and existing k8s Secrets).
 
+### Agent identity
+
+With carrier's credential broker the agent gets a run-scoped grant and broker URLs
+(`/mcp/proxy/<server>`, `/llm-proxy/<provider>`) instead of credentials. When carrier asks
+agents for their identity (`AGENT_IDENTITY_POD_TOKENS` / `AGENT_IDENTITY_REQUIRED`) it deploys
+the chart with `agentIdentity.enabled=true` and `agentIdentity.audience=<AGENT_IDENTITY_AUDIENCE>`:
+the pod mounts a projected ServiceAccount token (`agentIdentity.expirationSeconds`, default 600,
+rotated by the kubelet) at `/var/run/secrets/carrier/token`, and acp-web-proxy (`broker:` in
+`docker/acp-web-proxy.yaml`) routes the broker URLs from `session/new` through a loopback
+forwarder that sends the token, read again per request, as `X-Carrier-Agent-Token`. pi,
+pi-mcp-adapter and the LLM SDK need no changes. Off by default.
+
 ## Layout
 
 ```

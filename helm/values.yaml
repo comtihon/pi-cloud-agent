@@ -34,6 +34,21 @@ config: {}
 # Env vars sourced from existing k8s Secrets: NAME: {name: <secret>, key: <key>}
 secrets: {}
 
+# Agent identity for carrier's credential broker. Off by default; carrier sets
+# agentIdentity.enabled=true / agentIdentity.audience=<AGENT_IDENTITY_AUDIENCE>
+# at `helm upgrade --install` when it asks agents for their identity
+# (AGENT_IDENTITY_POD_TOKENS / AGENT_IDENTITY_REQUIRED). The pod then mounts a
+# short-lived projected ServiceAccount token (rotated by the kubelet) and
+# acp-web-proxy sends it as X-Carrier-Agent-Token on every request to carrier's
+# broker (/mcp/proxy/…, /llm-proxy/…). Carrier must be allowed to run
+# TokenReviews first (its chart's agentIdentity.enabled): a token that is sent
+# is always verified.
+agentIdentity:
+  enabled: false
+  audience: carrier
+  # The kubelet refreshes the file at 80% of this; 600 is the API minimum.
+  expirationSeconds: 600
+
 serviceAccount:
   create: true
   automount: true

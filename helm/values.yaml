@@ -40,7 +40,8 @@ secrets: {}
 # (AGENT_IDENTITY_POD_TOKENS / AGENT_IDENTITY_REQUIRED). The pod then mounts a
 # short-lived projected ServiceAccount token (rotated by the kubelet) and
 # acp-web-proxy sends it as X-Carrier-Agent-Token on every request to carrier's
-# broker (/mcp/proxy/…, /llm-proxy/…). Carrier must be allowed to run
+# broker (/mcp/proxy/…, /llm-proxy/…) and shared memory bridge (/mcp/brain).
+# Carrier must be allowed to run
 # TokenReviews first (its chart's agentIdentity.enabled): a token that is sent
 # is always verified.
 agentIdentity:

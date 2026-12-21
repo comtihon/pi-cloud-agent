@@ -5,7 +5,7 @@
 # graphify-out/ (graph.json, GRAPH_REPORT.md, manifest + AST cache for incremental
 # updates, ARTIFACT.json). <version> is the repo version at the built commit.
 #
-#   push to staging          kind "append": restore the newest staging graph (clean or
+# push to main             kind "append": restore the newest staging graph (clean or
 #                            append), update it incrementally with tree-sitter AST only
 #                            (no LLM, no API key), upload. First run: AST-only build.
 #   workflow_dispatch        mode "append" as above, or mode "clean": full from-scratch
@@ -20,9 +20,11 @@ name: graphify
 
 on:
   push:
-    branches: [staging]
+    branches: [main]
   pull_request:
-    paths: [.github/workflows/graphify.yml]
+    paths:
+      - .github/workflows/graphify.yml
+      - .github/workflows/graphify-clean.yml
   workflow_dispatch:
     inputs:
       mode:
@@ -42,13 +44,14 @@ permissions:
 
 concurrency:
   # Appends build on each other: queue them instead of cancelling.
-  group: graphify-${{ github.ref }}
+  # Include the mode so a queued clean is not silently cancelled by a push-append.
+  group: graphify-${{ inputs.mode || 'append' }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   GRAPHIFY_VERSION: "0.9.132"
   GRAPHIFY_QUERY_LOG_DISABLE: "1"
-  GRAPH_BRANCH: staging
+  GRAPH_BRANCH: main
 
 jobs:
   graph:
@@ -69,6 +72,10 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           mode="${INPUT_MODE:-append}"
+          if [[ "$mode" != "append" && "$mode" != "clean" ]]; then
+            echo "::error::mode must be 'append' or 'clean', got '$mode'"
+            exit 1
+          fi
           version="$(python3 - <<'PY'
           import json, pathlib, re, tomllib
 

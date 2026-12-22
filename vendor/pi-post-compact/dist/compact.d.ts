@@ -1,3 +1,4 @@
+import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 export declare const DEFAULT_META_LLM = "anthropic/claude-haiku-4-5";
 /** Default floor below which summarizing is not worth an extra LLM round-trip. */
 export declare const DEFAULT_MIN_CHARS = 800;
@@ -67,13 +68,7 @@ export interface ResolveMetaLlmOptions {
  * lives here rather than being duplicated per host.
  */
 export declare function resolveMetaLlm(opts?: ResolveMetaLlmOptions): string;
-export interface ModelRegistryLike {
-    getApiKeyAndHeaders(model: unknown): Promise<{
-        ok: boolean;
-        apiKey?: string;
-        headers?: unknown;
-    }>;
-}
+export type ModelRegistryLike = Pick<ModelRegistry, "find" | "complete">;
 /**
  * Summarize `text` via the configured meta-LLM, focused on `opts.reason`.
  * Returns `undefined` on any failure or empty summary — never throws

@@ -11,13 +11,8 @@
 		"build": "tsc",
 		"test": "tsc && node --test dist/*.test.js"
 	},
-	"dependencies": {
-		"@earendil-works/pi-coding-agent": "^0.79.6",
-		"@earendil-works/pi-ai": "^0.79.6"
-	},
 	"peerDependencies": {
-		"@earendil-works/pi-coding-agent": "^0.79.6",
-		"@earendil-works/pi-ai": "^0.79.6"
+		"@earendil-works/pi-coding-agent": "^1.10.0"
 	},
 	"devDependencies": {
 		"typescript": "^5.0.0"

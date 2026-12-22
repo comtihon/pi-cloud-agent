@@ -10,11 +10,9 @@
 //   archived with the workspace and `session/load` works after a pod restart.
 
 import {
-  AuthStorage,
   createAgentSession,
   createEventBus,
   DefaultResourceLoader,
-  ModelRegistry,
   SessionManager,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent'
@@ -33,7 +31,7 @@ import { log } from './log.js'
  * @returns {Promise<{session: any, events: {on: Function}, dispose: Function}>}
  */
 export async function createPiSession({ cwd, agentDir, sessionDir, sessionFile, agentConfig = {}, uiContext }) {
-  const { authStorage, modelRegistry, model } = resolveModelConfig(agentConfig, { AuthStorage, ModelRegistry })
+  const { modelRuntime, model } = await resolveModelConfig(agentConfig)
   const systemPrompt = typeof agentConfig.system_prompt === 'string' ? agentConfig.system_prompt.trim() : ''
 
   const events = createEventBus()
@@ -54,8 +52,7 @@ export async function createPiSession({ cwd, agentDir, sessionDir, sessionFile, 
   const { session, extensionsResult, modelFallbackMessage } = await createAgentSession({
     cwd,
     agentDir,
-    authStorage,
-    modelRegistry,
+    modelRuntime,
     model,
     resourceLoader,
     sessionManager,
@@ -74,7 +71,6 @@ export async function createPiSession({ cwd, agentDir, sessionDir, sessionFile, 
   // keep every registered tool active as they appear (up to 15 s).
   const activateAll = () => {
     try {
-      if (typeof session._refreshToolRegistry === 'function') session._refreshToolRegistry()
       const names = session.getAllTools().map((t) => t.name)
       session.setActiveToolsByName(names)
       return names.length

@@ -179,35 +179,25 @@ test('applyAgentEnv: the next session undoes the previous one (warm pod)', () =>
 
 // ── model ───────────────────────────────────────────────────────────────────
 
-class FakeAuth {
-  static inMemory() { return new FakeAuth() }
-  constructor() { this.keys = {} }
-  setRuntimeApiKey(p, k) { this.keys[p] = k }
-}
-class FakeRegistry {
-  static inMemory() { return new FakeRegistry() }
-  constructor() { this.models = [{ id: 'claude-x', provider: 'anthropic' }] }
-  registerProvider(name, cfg) { for (const m of cfg.models) this.models.push({ ...m, provider: name, baseUrl: cfg.baseUrl }) }
-  find(p, id) { return this.models.find((m) => m.provider === p && m.id === id) }
-  getAll() { return this.models }
-}
-
-test('resolveModelConfig: custom endpoint takes contextWindow/maxTokens from extra', () => {
-  const { model } = resolveModelConfig(
-    { ...AGENT_CONFIG, extra: { ...AGENT_CONFIG.extra, context_window: 262144, max_tokens: 32768 } },
-    { AuthStorage: FakeAuth, ModelRegistry: FakeRegistry },
-  )
+test('resolveModelConfig: custom endpoint uses the carrier key and limits', async () => {
+  const { model, modelRuntime } = await resolveModelConfig({
+    ...AGENT_CONFIG,
+    extra: { ...AGENT_CONFIG.extra, context_window: 262144, max_tokens: 32768 },
+  })
   assert.equal(model.provider, 'custom-llm')
+  assert.equal(model.baseUrl, AGENT_CONFIG.extra.llm_base_url)
   assert.equal(model.contextWindow, 262144)
   assert.equal(model.maxTokens, 32768)
+  assert.equal((await modelRuntime.getAuth(model)).auth.apiKey, AGENT_CONFIG.credentials.OPENROUTER_API_KEY)
   assert.deepEqual(customModelLimits({}), { contextWindow: 128000, maxTokens: 16384 })
 })
 
-test('resolveModelConfig: built-in model gets the runtime key; fallback is anthropic', () => {
-  const r1 = resolveModelConfig({ model: 'claude-x', credentials: { ANTHROPIC_API_KEY: 'k' } }, { AuthStorage: FakeAuth, ModelRegistry: FakeRegistry })
-  assert.equal(r1.model.id, 'claude-x')
-  assert.equal(r1.authStorage.keys.anthropic, 'k')
-  const r2 = resolveModelConfig({ credentials: { ANTHROPIC_API_KEY: 'k2' } }, { AuthStorage: FakeAuth, ModelRegistry: FakeRegistry })
+test('resolveModelConfig: built-in model gets the runtime key; fallback is anthropic', async () => {
+  const r1 = await resolveModelConfig({ model: 'claude-haiku-4-5', credentials: { ANTHROPIC_API_KEY: 'k' } })
+  assert.equal(r1.model.id, 'claude-haiku-4-5')
+  assert.equal((await r1.modelRuntime.getAuth(r1.model)).auth.apiKey, 'k')
+  const r2 = await resolveModelConfig({ model: 'missing-model', credentials: { ANTHROPIC_API_KEY: 'k2' } })
   assert.equal(r2.model, undefined)
-  assert.equal(r2.authStorage.keys.anthropic, 'k2')
+  assert.equal((await r2.modelRuntime.getAuth('anthropic')).auth.apiKey, 'k2')
+  assert.equal((await r1.modelRuntime.getAuth(r1.model)).auth.apiKey, 'k')
 })

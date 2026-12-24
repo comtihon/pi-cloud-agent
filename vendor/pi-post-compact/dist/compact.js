@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { complete, getModel } from "@earendil-works/pi-ai";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 export const DEFAULT_META_LLM = "anthropic/claude-haiku-4-5";
 /** Default floor below which summarizing is not worth an extra LLM round-trip. */
@@ -96,11 +95,8 @@ export async function compactToolResult(text, opts, metaLlm, modelRegistry) {
         const parsed = parseMetaLlm(metaLlm);
         if (!parsed)
             return undefined;
-        const model = getModel(parsed.provider, parsed.model);
+        const model = modelRegistry.find(parsed.provider, parsed.model);
         if (!model)
-            return undefined;
-        const auth = await modelRegistry.getApiKeyAndHeaders(model);
-        if (!auth.ok)
             return undefined;
         const instruction = opts.prompt ?? `Summarize the following tool output concisely. Focus on: ${opts.reason}`;
         const styleGuide = STYLE_GUIDES[opts.style ?? "plain"];
@@ -114,7 +110,7 @@ export async function compactToolResult(text, opts, metaLlm, modelRegistry) {
             text,
             "</output>",
         ].join("\n");
-        const response = await complete(model, {
+        const response = await modelRegistry.complete(model, {
             messages: [
                 {
                     role: "user",
@@ -122,9 +118,6 @@ export async function compactToolResult(text, opts, metaLlm, modelRegistry) {
                     timestamp: Date.now(),
                 },
             ],
-        }, {
-            apiKey: auth.apiKey,
-            headers: auth.headers,
         });
         const summary = response.content
             .filter((c) => c.type === "text")

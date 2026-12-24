@@ -6,6 +6,9 @@
 //      as the provider's runtime key.
 //   3. otherwise → anthropic runtime key, pi auto-selects the model.
 
+import { InMemoryCredentialStore } from '@earendil-works/pi-ai'
+import { ModelRuntime } from '@earendil-works/pi-coding-agent'
+
 export const DEFAULT_CONTEXT_WINDOW = 128_000
 export const DEFAULT_MAX_TOKENS = 16_384
 
@@ -27,21 +30,22 @@ export function customModelLimits(extra = {}) {
 
 /**
  * @param {object} agentConfig
- * @param {{AuthStorage: any, ModelRegistry: any}} pi  the pi SDK classes
  */
-export function resolveModelConfig(agentConfig = {}, { AuthStorage, ModelRegistry }) {
+export async function resolveModelConfig(agentConfig = {}) {
   const { model: modelStr, credentials = {}, extra = {} } = agentConfig || {}
   const keyEnvName = extra?.llm_api_key_env || 'ANTHROPIC_API_KEY'
   const apiKey = credentials?.[keyEnvName]
 
-  const authStorage = AuthStorage.inMemory({})
-  const modelRegistry = ModelRegistry.inMemory(authStorage)
+  const modelRuntime = await ModelRuntime.create({
+    credentials: new InMemoryCredentialStore(),
+    modelsPath: null,
+  })
 
   if (extra?.llm_base_url && modelStr) {
     const { contextWindow, maxTokens } = customModelLimits(extra)
-    modelRegistry.registerProvider('custom-llm', {
+    modelRuntime.registerProvider('custom-llm', {
       baseUrl: extra.llm_base_url,
-      apiKey: apiKey || '',
+      apiKey: '',
       api: 'openai-completions',
       models: [{
         id: modelStr,
@@ -55,18 +59,19 @@ export function resolveModelConfig(agentConfig = {}, { AuthStorage, ModelRegistr
         maxTokens,
       }],
     })
-    const model = modelRegistry.find('custom-llm', modelStr)
-    if (model) return { authStorage, modelRegistry, model }
+    if (apiKey) await modelRuntime.setRuntimeApiKey('custom-llm', apiKey)
+    const model = modelRuntime.getModel('custom-llm', modelStr)
+    if (model) return { modelRuntime, model }
   }
 
   if (modelStr) {
-    const match = modelRegistry.getAll().find((m) => m.id === modelStr)
+    const match = modelRuntime.getModels().find((m) => m.id === modelStr)
     if (match) {
-      if (apiKey) authStorage.setRuntimeApiKey(match.provider, apiKey)
-      return { authStorage, modelRegistry, model: match }
+      if (apiKey) await modelRuntime.setRuntimeApiKey(match.provider, apiKey)
+      return { modelRuntime, model: match }
     }
   }
 
-  if (apiKey) authStorage.setRuntimeApiKey('anthropic', apiKey)
-  return { authStorage, modelRegistry, model: undefined }
+  if (apiKey) await modelRuntime.setRuntimeApiKey('anthropic', apiKey)
+  return { modelRuntime, model: undefined }
 }

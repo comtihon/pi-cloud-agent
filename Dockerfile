@@ -12,7 +12,7 @@
 # plus any extra env it forwards. Everything else (tools, credentials, MCP
 # servers, model, workspace bucket) arrives per session in `session/new`.
 
-FROM node:22-slim
+FROM node:25-slim
 
 WORKDIR /app
 

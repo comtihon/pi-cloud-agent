@@ -237,7 +237,7 @@ the helper stays silent — which is what revokes the access.
 ## Build & run
 
 ```bash
-# tests (Node 22+ required by the pi SDK; the tests themselves stub pi)
+# tests (use Node 25 to match the container)
 npm ci
 npm test
 

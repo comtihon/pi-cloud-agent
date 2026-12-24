@@ -81,3 +81,27 @@ test('pi SDK prompts, loads post-compact and reopens the carrier session', async
   assert.equal(reopened.session.sessionId, session.sessionId)
   assert.equal(reopened.session.getLastAssistantText(), 'Test response')
 })
+
+test('creates a session with the installed Pi SDK', async () => {
+  const cwd = await mkdtemp(join(tmpdir(), 'pi-session-test-'))
+  const agentDir = join(cwd, 'agent')
+  const sessionDir = join(cwd, 'sessions')
+  let result
+  try {
+    await mkdir(agentDir)
+    result = await createPiSession({
+      cwd,
+      agentDir,
+      sessionDir,
+      agentConfig: {
+        model: 'test-model',
+        credentials: { ANTHROPIC_API_KEY: 'test-key' },
+        extra: { llm_base_url: 'http://127.0.0.1:1/v1' },
+      },
+    })
+    assert.equal(result.session.model?.id, 'test-model')
+  } finally {
+    result?.dispose()
+    await rm(cwd, { recursive: true, force: true })
+  }
+})

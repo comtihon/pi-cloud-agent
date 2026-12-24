@@ -43,10 +43,9 @@
 #   workflow_run  CI finished green on a Dependabot (`dependabot/...`) or
 #                 carrier (`carrier/...`) branch: decide for that PR,
 #                 pinned to the head CI tested.
-#   schedule      hourly sweep, also by hand (workflow_dispatch). CI does not
-#                 run on `labeled`, so a `carrier-approved` added after CI went
-#                 green (a major that needed no code change, or QA finishing
-#                 after CI) is merged by the next sweep: worst case one hour.
+#   (no pull_request_target: GitHub refuses it in public repositories unless
+#                 a policy allows it. The schedule sees a new label soon enough.)
+#   schedule      sweep every ten minutes, also by hand (workflow_dispatch).
 #                 The sweep also catches lost merge runs. It merges every
 #                 qualifying PR whose latest CI run at its head succeeded and
 #                 that GitHub reports CLEAN (mergeable, no failing or pending
@@ -60,7 +59,7 @@ on:
     workflows: ["CI"]
     types: [completed]
   schedule:
-    - cron: "17 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -74,7 +73,8 @@ jobs:
   merge:
     name: merge and release
     if: >-
-      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success' &&
       (startsWith(github.event.workflow_run.head_branch, 'dependabot/') ||
@@ -120,7 +120,7 @@ jobs:
               fi
               committed_at=$(gh api "repos/$GH_REPO/commits/$head" --jq .commit.committer.date)
               # Both UTC ISO 8601 (...Z), so they compare as strings.
-              if [[ -n $approved_at && $approved_at > $committed_at ]]; then echo carrier; return; fi
+              if [[ -n $approved_at && -n $committed_at && $approved_at > $committed_at ]]; then echo carrier; return; fi
               echo "carrier-approved (${approved_at:-?}) is older than head $head (committed $committed_at): waits for a fresh approval" >&2
               return
             fi
@@ -184,6 +184,7 @@ jobs:
               summary "#$number: already merged by another run"
             else
               summary "#$number: merge refused, left open"
+              echo "::warning::#$number: merge refused, left open"
               # A sweep goes on with the other PRs; a single-PR run fails visibly.
               [ "$EVENT" != workflow_run ] || exit 1
             fi

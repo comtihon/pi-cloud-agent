@@ -55,6 +55,9 @@ jobs:
           ref: main
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
+          # Pushes the tag and the version bump. Only this deploy key may push
+          # to main without a pull request; empty = GITHUB_TOKEN.
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Read version
         id: version

@@ -30,12 +30,12 @@
 # QA. A label added by anyone else leaves the PR open, with the reason in the
 # run summary.
 #
-# main has no branch protection, so `gh pr merge --auto` would merge at once,
+# `gh pr merge --auto` is not used: without required checks it merges at once,
 # before CI. This workflow is the only path that merges a Dependabot or a
 # carrier PR, and it merges only the exact commit CI passed on
 # (--match-head-commit). A merge made
 # with GITHUB_TOKEN starts no push run, so ci.yml's release job (tag, Helm
-# chart, image, version bump) would never run for it: after merging, this
+# chart, image) would never run for it: after merging, this
 # workflow dispatches ci.yml on main (a GITHUB_TOKEN workflow_dispatch does
 # start a run), which tests main and releases, as a push would.
 #

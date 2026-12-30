@@ -251,7 +251,7 @@ curl localhost:8000/health
 ```
 
 The image installs acp-web-proxy from a git checkout and builds it there (`ACP_WEB_PROXY_REF`
-build arg, default `main`): the proxy repo does not commit `dist/` and has no `prepare` script, so a
+build arg, a release tag): the proxy repo does not commit `dist/` and has no `prepare` script, so a
 plain `npm i -g github:comtihon/acp-web-proxy` would install it without its `dist/cli.js`.
 The proxy config is `docker/acp-web-proxy.yaml` → `/etc/acp-web-proxy/config.yaml`.
 

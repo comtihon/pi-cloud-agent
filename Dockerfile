@@ -84,10 +84,10 @@ RUN chmod +x /usr/local/bin/git-credential-env /usr/local/bin/seed-agent-home \
 # linked rather than `npm install -g`-ed: a global install of a local folder
 # re-runs the package's `prepare` (tsc) after devDependencies were pruned.
 ARG ACP_WEB_PROXY_REPO=https://github.com/comtihon/acp-web-proxy.git
-# A release tag (immutable): carrier's agent identity checks need >= v0.5.2,
-# which also sends the pod token to the shared memory and data sources
-# bridges (/mcp/brain, /mcp/datasources).
-ARG ACP_WEB_PROXY_REF=v0.5.2
+# A release tag (immutable): carrier's agent identity checks need >= v0.5.129,
+# which sends the pod token to carrier's LLM proxy (extra.llm_base_url) as well
+# as to its MCP proxy, shared memory and data sources.
+ARG ACP_WEB_PROXY_REF=v0.5.129
 RUN git clone --depth 1 --branch "${ACP_WEB_PROXY_REF}" "${ACP_WEB_PROXY_REPO}" /opt/acp-web-proxy \
     && cd /opt/acp-web-proxy \
     && npm ci --no-audit --no-fund \
